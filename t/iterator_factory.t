@@ -59,8 +59,9 @@ use TAP::Parser::IteratorFactory;
         my $iterator = eval { $sf->make_iterator($source) };
         my $error    = $@;
         ok( $error, 'make_iterator with unknown source fails' );
-        like $error, qr/^Cannot detect source of 'unknown-source'/,
-          '... with an appropriate error message';
+        like $error,
+          qr/\ACannot detect source of 'unknown-source'![^\n]*\n\z/,
+          '... with an appropriate error message and no stack trace';
     }
 }
 

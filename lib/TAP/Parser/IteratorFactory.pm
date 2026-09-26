@@ -253,7 +253,7 @@ sub detect_source {
     if ( !%confidence_for ) {
         # error: can't detect source
         my $raw_source_short = substr( ${ $source->raw }, 0, 50 );
-        confess("Cannot detect source of '$raw_source_short'!");
+        $self->_croak("Cannot detect source of '$raw_source_short'!");
         return;
     }
 
