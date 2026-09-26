@@ -84,7 +84,7 @@ BEGIN {    # START PLAN
     @ATTR = qw(
       archive argv blib color directives exec extensions failures
       formatter harness includes lib merge parse quiet really_quiet
-      recurse backwards shuffle taint_fail taint_warn verbose
+      recurse backwards shuffle skip_missing taint_fail taint_warn verbose
       warnings_fail warnings_warn
     );
 
@@ -775,6 +775,35 @@ BEGIN {    # START PLAN
                     {   show_count => 1,
                     },
                     reverse @dummy_tests
+                ]
+            ],
+        },
+
+        {   name     => 'Switch --skip-missing',
+            switches => [
+                '--skip-missing', $dummy_test,
+                File::Spec->catfile( 't', 'no-such-test.t' )
+            ],
+            expect => { skip_missing => 1 },
+            runlog => [
+                [   '_runtests',
+                    {   show_count => 1,
+                    },
+                    $dummy_test
+                ]
+            ],
+        },
+
+        {   name     => 'Missing test without --skip-missing',
+            switches => [
+                $dummy_test, File::Spec->catfile( 't', 'no-such-test.t' )
+            ],
+            runlog => [
+                [   '_runtests',
+                    {   show_count => 1,
+                    },
+                    $dummy_test,
+                    File::Spec->catfile( 't', 'no-such-test.t' )
                 ]
             ],
         },

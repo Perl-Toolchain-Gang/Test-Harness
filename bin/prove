@@ -40,6 +40,7 @@ Boolean options:
  -m,  --merge           Merge test scripts' STDERR with their STDOUT.
  -r,  --recurse         Recursively descend into directories.
       --reverse         Run the tests in reverse order.
+      --skip-missing    Skip test files that don't exist.
  -q,  --quiet           Suppress some test output while running tests.
  -Q,  --QUIET           Only print summary results.
  -p,  --parse           Show full list of TAP parse errors, if any.
@@ -157,6 +158,11 @@ Caveat: this is a bit of a kludge. In particular note that if anything
 that appears on STDERR looks like a test result the test harness will
 get confused. Use this option only if you understand the consequences
 and can live with the risk.
+
+=head2 C<--skip-missing>
+
+Test files that don't exist are normally reported as failures. With
+C<--skip-missing> they are skipped instead.
 
 =head2 C<--trap>
 
