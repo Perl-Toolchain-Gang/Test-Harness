@@ -59,7 +59,7 @@ BEGIN {
       verbose warnings_fail warnings_warn show_help show_man show_version
       state_class test_args state dry extensions ignore_exit rules state_manager
       normalize sources tapversion trap
-      statefile
+      statefile skip_missing
     );
     __PACKAGE__->mk_methods(@ATTR);
 }
@@ -217,6 +217,7 @@ sub process_args {
             },
             'harness=s'    => \$self->{harness},
             'ignore-exit'  => \$self->{ignore_exit},
+            'skip-missing' => \$self->{skip_missing},
             'source=s@'    => $self->{sources},
             'formatter=s'  => \$self->{formatter},
             'r|recurse'    => \$self->{recurse},
@@ -526,6 +527,8 @@ sub _get_tests {
 
     my @tests = $state->get_tests( $self->recurse, @{ $self->argv } );
 
+    @tests = grep {-e} @tests if $self->skip_missing;
+
     $self->_shuffle(@tests) if $self->shuffle;
     @tests = reverse @tests if $self->backwards;
 
@@ -723,6 +726,8 @@ calling C<run>.
 =item C<show_version>
 
 =item C<shuffle>
+
+=item C<skip_missing>
 
 =item C<state>
 
