@@ -253,6 +253,8 @@ sub detect_source {
     if ( !%confidence_for ) {
         # error: can't detect source
         my $raw_source_short = substr( ${ $source->raw }, 0, 50 );
+        die "Cannot detect source of '$raw_source_short': No such file\n"
+          if $source->meta->{is_scalar} && !-e ${ $source->raw };
         confess("Cannot detect source of '$raw_source_short'!");
         return;
     }
