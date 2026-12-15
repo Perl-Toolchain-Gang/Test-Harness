@@ -23,6 +23,9 @@ sub _initialize {
     my $context = $shared{$formatter} ||= $self->_create_shared_context;
     push @{ $context->{active} }, $self;
 
+    # Results that are waiting to be shown
+    $self->{pending} = [];
+
     return $self;
 }
 
@@ -51,6 +54,13 @@ our $VERSION = '3.52';
 
 This provides console orientated output formatting for L<TAP::Harness>
 when run with multiple L<TAP::Harness/jobs>.
+
+While more than one test is running a ruler shows their progress. The
+results that are to be shown for a test, because of C<verbosity>,
+C<failures>, C<comments> or C<directives>, are kept until the test
+finishes and then shown together, so that the results of different
+tests aren't mixed up. A test that is running on its own is shown the
+way L<TAP::Formatter::Console::Session> shows it.
 
 =head1 SYNOPSIS
 
@@ -121,29 +131,53 @@ sub _output_ruler {
 sub result {
     my ( $self, $result ) = @_;
     my $formatter = $self->formatter;
+    my $context   = $shared{$formatter};
 
     # my $really_quiet = $formatter->really_quiet;
     # my $show_count   = $self->_should_show_count;
 
-    if ( $result->is_test ) {
-        my $context = $shared{$formatter};
-        $context->{tests}++;
+    $context->{tests}++ if $result->is_test;
 
-        my $active = $context->{active};
-        if ( @$active == 1 ) {
+    if ( @{ $context->{active} } == 1 ) {
 
-            # There is only one test, so use the serial output format.
-            return $self->SUPER::result($result);
-        }
-
-        $self->_output_ruler( $self->parser->tests_run == 1 );
+        # There is only one test, so use the serial output format.
+        $self->_show_pending;
+        return $self->SUPER::result($result);
     }
-    elsif ( $result->is_bailout ) {
+
+    if ( $result->is_bailout ) {
         $formatter->_failure_output(
                 "Bailout called.  Further testing stopped:  "
               . $result->explanation
               . "\n" );
+        return;
     }
+
+    # Showing the result now would mix it up with the results of the
+    # other tests, so keep it until this test can be shown on its own.
+    if (!$formatter->quiet
+        && (   $formatter->verbose
+            || ( $result->is_test && $formatter->failures && !$result->is_ok )
+            || ( $formatter->comments   && $result->is_comment )
+            || ( $formatter->directives && $result->has_directive ) )
+      )
+    {
+        push @{ $self->{pending} ||= [] }, $result;
+    }
+
+    $self->_output_ruler( $self->parser->tests_run == 1 )
+      if $result->is_test;
+}
+
+# Show the results that were kept back for this test in the serial output
+# format: the name of the test first, then its results.
+sub _show_pending {
+    my $self = shift;
+    my $pending = delete $self->{pending} or return;
+
+    $self->_clear_ruler unless $self->formatter->really_quiet;
+    $self->SUPER::header;
+    $self->SUPER::result($_) for @$pending;
 }
 
 =head3 C<clear_for_close>
@@ -173,10 +207,20 @@ sub close_test {
     my $parser    = $self->parser;
     my $formatter = $self->formatter;
     my $context   = $shared{$formatter};
+    my $active    = $context->{active};
+
+    # Other tests are still running, so the ruler has replaced whatever
+    # was shown of this one.
+    $self->{pending} ||= [] if @$active > 1;
+
+    if ( my $pending = $self->{pending} ) {
+
+        # When the count is shown the serial output format prints the
+        # name of the test itself.
+        $self->_show_pending if @$pending || !$self->show_count;
+    }
 
     $self->SUPER::close_test;
-
-    my $active = $context->{active};
 
     my @pos = grep { $active->[$_]->name eq $name } 0 .. $#$active;
 
