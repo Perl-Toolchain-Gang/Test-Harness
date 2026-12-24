@@ -283,6 +283,15 @@ sub summary {
     my @t     = $aggregate->descriptions;
     my $tests = \@t;
 
+    # aggregate_tests may have been called several times before the
+    # summary, and prepare only saw the tests of the last call, so line
+    # the report up with every test in the aggregate.
+    my $longest = $self->_longest || 0;
+    for my $test (@t) {
+        $longest = length $test if length $test > $longest;
+    }
+    local $self->{_longest} = $longest;
+
     my $runtime = $aggregate->elapsed_timestr;
 
     my $total  = $aggregate->total;

@@ -93,6 +93,7 @@ t/data/sample.yml
 t/env_opts.t
 t/errors.t
 t/file.t
+t/formatter-longest.t
 t/glob-to-regexp.t
 t/grammar.t
 t/harness-bailout.t
