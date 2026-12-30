@@ -1,6 +1,6 @@
 =head1 NAME
 
-Test::Harness::Beyond - Beyond make test
+TAP::Harness::Beyond - Beyond make test
 
 =head1 Beyond make test
 
